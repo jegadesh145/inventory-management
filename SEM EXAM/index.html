@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BiblioTech - Library Management</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+     <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            display: flex;
+            flex-direction: column;
+            min-h-screen: 100vh;
+        }
+
+        @keyframes bounce-in {
+            0% { transform: translateY(100px); opacity: 0; }
+            70% { transform: translateY(-10px); }
+            100% { transform: translateY(0); opacity: 1; }
+        }
+
+        .notification {
+            display: none;
+            animation: bounce-in 0.4s ease-out forwards;
+            z-index: 1000;
+        }
+
+        .notification.show {
+            display: flex;
+        }
+
+        .status-available {
+            background-color: #ecfdf5;
+            color: #047857;
+        }
+
+        .status-borrowed {
+            background-color: #fffbeb;
+            color: #b45309;
+        }
+
+        .book-row {
+            transition: all 0.2s ease;
+        }
+
+        main {
+            flex: 1 0 auto;
+        }
+    </style> 
+</head>
+<body class="bg-slate-50 text-slate-900">
+
+    <!-- Navigation Bar -->
+    <nav class="bg-white border-b border-slate-200 sticky top-0 z-50">
+        <div class="max-w-6xl mx-auto px-4 md:px-8">
+            <div class="flex justify-between items-center h-16">
+                <!-- Logo -->
+                <div class="flex items-center gap-3">
+                    <div class="bg-indigo-600 p-2 rounded-lg">
+                        <i class="fa-solid fa-book-bookmark text-white text-lg"></i>
+                    </div>
+                    <span class="text-xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-indigo-600 to-violet-600">
+                        BiblioTech
+                    </span>
+                </div>
+
+                <!-- Desktop Menu -->
+                <div class="hidden md:flex items-center gap-8">
+                    <a href="#" class="text-indigo-600 font-semibold text-sm">Home</a>
+                    <a href="#" class="text-indigo-600 font-semibold text-sm">Dashboard</a>
+                    <a href="#" class="text-slate-500 hover:text-indigo-600 font-medium text-sm transition-colors">Books</a>
+                    <a href="#" class="text-slate-500 hover:text-indigo-600 font-medium text-sm transition-colors">Members</a>
+                    <a href="#" class="text-slate-500 hover:text-indigo-600 font-medium text-sm transition-colors">Reports</a>
+                </div>
+
+                <!-- User Profile / Search Toggle -->
+                <div class="flex items-center gap-4">
+                    <button class="p-2 text-slate-400 hover:text-indigo-600 transition-colors">
+                        <i class="fa-solid fa-bell text-lg"></i>
+                    </button>
+                    <div class="h-8 w-8 rounded-full bg-indigo-100 flex items-center justify-center text-indigo-700 font-bold border border-indigo-200 cursor-pointer">
+                        JD
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content Area -->
+    <main class="p-4 md:p-8">
+        <!-- Sub-Header with Search -->
+        <header class="max-w-6xl mx-auto mb-8 flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+                <h1 class="text-2xl font-bold text-slate-800">Inventory Dashboard</h1>
+                <p class="text-slate-500 text-sm">Manage and track your library collection</p>
+            </div>
+            
+            <div class="relative">
+                <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                <input 
+                    type="text" 
+                    id="searchInput"
+                    placeholder="Search by title, author, or ISBN..."
+                    class="pl-10 pr-4 py-2.5 w-full md:w-96 rounded-xl border border-slate-200 bg-white focus:ring-2 focus:ring-indigo-500 focus:outline-none transition-all shadow-sm"
+                >
+            </div>
+        </header>
+
+        <div class="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-3 gap-8">
+            
+            <!-- Form Section -->
+            <section class="lg:col-span-1">
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sticky top-24">
+                    <h2 class="text-lg font-semibold mb-6 flex items-center gap-2 text-slate-800">
+                        <i class="fa-solid fa-circle-plus text-indigo-600"></i>
+                        Add New Book
+                    </h2>
+                    
+                    <form id="bookForm" class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 mb-1">Book Title</label>
+                            <input 
+                                type="text"
+                                id="title"
+                                class="w-full p-2.5 rounded-lg border border-slate-200 focus:ring-2 focus:ring-indigo-500 outline-none transition-all"
+                                placeholder="e.g. The Hobbit"
+                            >
+                            <p id="error-title" class="text-red-500 text-xs mt-1 hidden"><i class="fa-solid fa-circle-exclamation mr-1"></i> Title is required</p>
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 mb-1">Author</label>
+                            <input 
+                                type="text"
+                                id="author"
+                                class="w-full p-2.5 rounded-lg border border-slate-200 focus:ring-2 focus:ring-indigo-500 outline-none transition-all"
+                                placeholder="e.g. J.R.R. Tolkien"
+                            >
+                            <p id="error-author" class="text-red-500 text-xs mt-1 hidden"><i class="fa-solid fa-circle-exclamation mr-1"></i> Author is required</p>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium text-slate-700 mb-1">ISBN</label>
+                                <input 
+                                    type="text"
+                                    id="isbn"
+                                    class="w-full p-2.5 rounded-lg border border-slate-200 focus:ring-2 focus:ring-indigo-500 outline-none transition-all"
+                                    placeholder="978..."
+                                >
+                                <p id="error-isbn" class="text-red-500 text-xs mt-1 hidden">Invalid ISBN</p>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-slate-700 mb-1">Category</label>
+                                <select 
+                                    id="category"
+                                    class="w-full p-2.5 rounded-lg border border-slate-200 focus:ring-2 focus:ring-indigo-500 outline-none transition-all bg-white"
+                                >
+                                    <option value="">Select...</option>
+                                    <option value="Fiction">Fiction</option>
+                                    <option value="Non-Fiction">Non-Fiction</option>
+                                    <option value="Science">Science</option>
+                                    <option value="Technology">Technology</option>
+                                    <option value="History">History</option>
+                                </select>
+                                <p id="error-category" class="text-red-500 text-xs mt-1 hidden">Select category</p>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 mb-1">Initial Status</label>
+                            <div class="flex gap-4">
+                                <label class="flex items-center gap-2 cursor-pointer">
+                                    <input type="radio" name="status" value="Available" checked class="text-indigo-600 focus:ring-indigo-500">
+                                    <span class="text-sm">Available</span>
+                                </label>
+                                <label class="flex items-center gap-2 cursor-pointer">
+                                    <input type="radio" name="status" value="Borrowed" class="text-indigo-600 focus:ring-indigo-500">
+                                    <span class="text-sm">Borrowed</span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <button 
+                            type="submit"
+                            id="submitBtn"
+                            class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 rounded-lg shadow-md transition-all active:scale-95 flex items-center justify-center gap-2"
+                        >
+                            <i class="fa-solid fa-plus"></i>
+                            Register Book
+                        </button>
+                    </form>
+                </div>
+            </section>
+
+            <!-- List Section -->
+            <section class="lg:col-span-2">
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                    <div class="p-6 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
+                        <h2 class="text-lg font-semibold flex items-center gap-2">
+                            <i class="fa-solid fa-book-open text-indigo-600"></i>
+                            Book Inventory
+                            <span id="bookCount" class="bg-indigo-100 text-indigo-600 px-2.5 py-0.5 rounded-full text-xs ml-2">0</span>
+                        </h2>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50/50 text-slate-500 text-xs uppercase tracking-wider">
+                                    <th class="px-6 py-4 font-semibold">Book Info</th>
+                                    <th class="px-6 py-4 font-semibold">Category</th>
+                                    <th class="px-6 py-4 font-semibold">Status</th>
+                                    <th class="px-6 py-4 font-semibold text-right">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="bookTableBody" class="divide-y divide-slate-100">
+                                <!-- Rows injected by JavaScript -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200 mt-12 py-10">
+        <div class="max-w-6xl mx-auto px-4 md:px-8">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-8">
+                <!-- Branding -->
+                <div class="md:col-span-1">
+                    <div class="flex items-center gap-2 mb-4">
+                        <div class="bg-indigo-600 p-1.5 rounded">
+                            <i class="fa-solid fa-book-bookmark text-white text-xs"></i>
+                        </div>
+                        <span class="text-lg font-bold text-slate-800">BiblioTech</span>
+                    </div>
+                    <p class="text-slate-500 text-sm leading-relaxed">
+                        The ultimate solution for modern libraries to manage collections, members, and transactions with ease and efficiency.
+                    </p>
+                </div>
+
+                <!-- Quick Links -->
+                <div>
+                    <h4 class="font-bold text-slate-800 mb-4 text-sm uppercase tracking-wider">Navigation</h4>
+                    <ul class="space-y-2 text-sm text-slate-500">
+                        <li><a href="#" class="hover:text-indigo-600 transition-colors">Documentation</a></li>
+                        <li><a href="#" class="hover:text-indigo-600 transition-colors">API Support</a></li>
+                        <li><a href="#" class="hover:text-indigo-600 transition-colors">Terms of Service</a></li>
+                    </ul>
+                </div>
+
+                <!-- Contact Details -->
+                <div class="md:col-span-2">
+                    <h4 class="font-bold text-slate-800 mb-4 text-sm uppercase tracking-wider">Contact Us</h4>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div class="flex items-start gap-3">
+                            <div class="text-indigo-600 mt-1">
+                                <i class="fa-solid fa-location-dot"></i>
+                            </div>
+                            <p class="text-sm text-slate-500">
+                                123 Library Lane,<br>
+                                Knowledge District,<br>
+                                Tech City, TC 56789
+                            </p>
+                        </div>
+                        <div class="space-y-3">
+                            <div class="flex items-center gap-3">
+                                <div class="text-indigo-600">
+                                    <i class="fa-solid fa-phone"></i>
+                                </div>
+                                <span class="text-sm text-slate-500">+1 (555) 123-4567</span>
+                            </div>
+                            <div class="flex items-center gap-3">
+                                <div class="text-indigo-600">
+                                    <i class="fa-solid fa-envelope"></i>
+                                </div>
+                                <span class="text-sm text-slate-500">support@bibliotech.com</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="border-t border-slate-100 mt-10 pt-6 flex flex-col md:flex-row justify-between items-center gap-4">
+                <p class="text-xs text-slate-400">© 2023 BiblioTech Systems. All rights reserved.</p>
+                <div class="flex gap-4 text-slate-400">
+                    <a href="#" class="hover:text-indigo-600 transition-colors"><i class="fa-brands fa-twitter"></i></a>
+                    <a href="#" class="hover:text-indigo-600 transition-colors"><i class="fa-brands fa-linkedin"></i></a>
+                    <a href="#" class="hover:text-indigo-600 transition-colors"><i class="fa-brands fa-github"></i></a>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Notification -->
+    <div id="toast" class="notification fixed bottom-8 right-8 bg-slate-800 text-white px-6 py-3 rounded-xl shadow-2xl flex items-center gap-3">
+        <i class="fa-solid fa-circle-check text-emerald-400"></i>
+        <span id="toastMessage">Action successful!</span>
+    </div>
+
+    <script>
+        // --- App State ---
+        let books = [
+            { id: 1, title: 'The Great Gatsby', author: 'F. Scott Fitzgerald', isbn: '9780743273565', category: 'Fiction', status: 'Available' },
+            { id: 2, title: 'Clean Code', author: 'Robert C. Martin', isbn: '9780132350884', category: 'Technology', status: 'Borrowed' },
+            { id: 3, title: 'Sapiens', author: 'Yuval Noah Harari', isbn: '9780062316097', category: 'History', status: 'Available' }
+        ];
+
+        // --- Selectors ---
+        const bookForm = document.getElementById('bookForm');
+        const bookTableBody = document.getElementById('bookTableBody');
+        const searchInput = document.getElementById('searchInput');
+        const bookCountLabel = document.getElementById('bookCount');
+        const toast = document.getElementById('toast');
+        const toastMessage = document.getElementById('toastMessage');
+
+        // --- Functions ---
+        function renderBooks(data = books) {
+            bookTableBody.innerHTML = '';
+            
+            if (data.length === 0) {
+                bookTableBody.innerHTML = `
+                    <tr>
+                        <td colspan="4" class="px-6 py-12 text-center text-slate-400 italic">No books found...</td>
+                    </tr>
+                `;
+                bookCountLabel.textContent = '0';
+                return;
+            }
+
+            data.forEach(book => {
+                const row = document.createElement('tr');
+                row.className = 'book-row hover:bg-slate-50 group';
+                
+                const statusClass = book.status === 'Available' ? 'status-available' : 'status-borrowed';
+                const statusIcon = book.status === 'Available' ? 'fa-check-circle' : 'fa-clock';
+
+                row.innerHTML = `
+                    <td class="px-6 py-4">
+                        <div class="font-semibold text-slate-800">${book.title}</div>
+                        <div class="text-sm text-slate-500">${book.author}</div>
+                        <div class="text-[10px] text-slate-400 font-mono mt-1">ISBN: ${book.isbn}</div>
+                    </td>
+                    <td class="px-6 py-4">
+                        <span class="text-sm px-2.5 py-1 rounded-md bg-slate-100 text-slate-600 font-medium">
+                            ${book.category}
+                        </span>
+                    </td>
+                    <td class="px-6 py-4">
+                        <button onclick="toggleStatus(${book.id})" class="flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold transition-all ${statusClass}">
+                            <i class="fa-solid ${statusIcon}"></i>
+                            ${book.status}
+                        </button>
+                    </td>
+                    <td class="px-6 py-4 text-right">
+                        <button onclick="deleteBook(${book.id})" class="p-2 text-slate-300 hover:text-red-500 transition-all opacity-0 group-hover:opacity-100">
+                            <i class="fa-solid fa-trash-can"></i>
+                        </button>
+                    </td>
+                `;
+                bookTableBody.appendChild(row);
+            });
+
+            bookCountLabel.textContent = data.length;
+        }
+
+        function validate() {
+            let isValid = true;
+            const title = document.getElementById('title');
+            const author = document.getElementById('author');
+            const isbn = document.getElementById('isbn');
+            const category = document.getElementById('category');
+            
+            document.querySelectorAll('[id^="error-"]').forEach(el => el.classList.add('hidden'));
+            document.querySelectorAll('input, select').forEach(el => el.classList.remove('border-red-500'));
+
+            if (!title.value.trim()) {
+                document.getElementById('error-title').classList.remove('hidden');
+                title.classList.add('border-red-500');
+                isValid = false;
+            }
+
+            if (!author.value.trim()) {
+                document.getElementById('error-author').classList.remove('hidden');
+                author.classList.add('border-red-500');
+                isValid = false;
+            }
+
+            const isbnRegex = /^(?=(?:\D*\d){10}(?:(?:\D*\d){3})?$)[\d-]+$/;
+            if (!isbn.value.trim() || !isbnRegex.test(isbn.value)) {
+                document.getElementById('error-isbn').classList.remove('hidden');
+                isbn.classList.add('border-red-500');
+                isValid = false;
+            }
+
+            if (!category.value) {
+                document.getElementById('error-category').classList.remove('hidden');
+                category.classList.add('border-red-500');
+                isValid = false;
+            }
+
+            return isValid;
+        }
+
+        function toggleStatus(id) {
+            books = books.map(b => b.id === id ? { ...b, status: b.status === 'Available' ? 'Borrowed' : 'Available' } : b);
+            renderBooks();
+            showToast("Status updated!");
+        }
+
+        function deleteBook(id) {
+            books = books.filter(b => b.id !== id);
+            renderBooks();
+            showToast("Book deleted successfully");
+        }
+
+        function showToast(message) {
+            toastMessage.textContent = message;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 3000);
+        }
+
+        // --- Event Listeners ---
+        bookForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            
+            if (validate()) {
+                const btn = document.getElementById('submitBtn');
+                const originalText = btn.innerHTML;
+                btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Registering...`;
+                btn.disabled = true;
+
+                setTimeout(() => {
+                    const newBook = {
+                        id: Date.now(),
+                        title: document.getElementById('title').value,
+                        author: document.getElementById('author').value,
+                        isbn: document.getElementById('isbn').value,
+                        category: document.getElementById('category').value,
+                        status: document.querySelector('input[name="status"]:checked').value
+                    };
+
+                    books.unshift(newBook);
+                    renderBooks();
+                    bookForm.reset();
+                    btn.innerHTML = originalText;
+                    btn.disabled = false;
+                    showToast("New book registered!");
+                }, 800);
+            }
+        });
+
+        searchInput.addEventListener('input', (e) => {
+            const term = e.target.value.toLowerCase();
+            const filtered = books.filter(b => 
+                b.title.toLowerCase().includes(term) || 
+                b.author.toLowerCase().includes(term) || 
+                b.isbn.includes(term)
+            );
+            renderBooks(filtered);
+        });
+
+        renderBooks();
+    </script>
+</body>
+</html>

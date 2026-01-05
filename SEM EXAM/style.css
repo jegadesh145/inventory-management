@@ -1,0 +1,42 @@
+ @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            display: flex;
+            flex-direction: column;
+            min-h-screen: 100vh;
+        }
+
+        @keyframes bounce-in {
+            0% { transform: translateY(100px); opacity: 0; }
+            70% { transform: translateY(-10px); }
+            100% { transform: translateY(0); opacity: 1; }
+        }
+
+        .notification {
+            display: none;
+            animation: bounce-in 0.4s ease-out forwards;
+            z-index: 1000;
+        }
+
+        .notification.show {
+            display: flex;
+        }
+
+        .status-available {
+            background-color: #ecfdf5;
+            color: #047857;
+        }
+
+        .status-borrowed {
+            background-color: #fffbeb;
+            color: #b45309;
+        }
+
+        .book-row {
+            transition: all 0.2s ease;
+        }
+
+        main {
+            flex: 1 0 auto;
+        }
